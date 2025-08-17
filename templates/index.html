@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BibLIA - Companheira De Fé Inteligente</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="navbar">
+        <div class="logo">
+    <img src="/static/img/logo.png" alt="BibLIA" style="height: 150px;">
+</div>
+        <div class="nav-buttons">
+            <a href="/" id="reiniciar-btn" class="hidden">Nova Conversa</a>
+            {% if usuario %}
+                <span class="usuario-info">Olá, {{ usuario }}!</span>
+                <a href="/logout">Sair</a>
+            {% else %}
+                <a href="/login">Entrar</a>
+                <a href="/cadastro">Criar Cadastro</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="chat-header">
+        <h1>BibLIA</h1>
+        <p>BibLIA, sua companheira de fé inteligente para iluminar suas perguntas bíblicas.</p>
+    </div>
+    
+    <div id="chat-area"></div>
+    
+    <div class="input-container">
+        <div class="input-area">
+            <textarea id="pergunta" placeholder="Digite sua pergunta bíblica..." autofocus></textarea>
+            <button onclick="enviarPergunta()">Enviar</button>
+        </div>
+    </div>
+
+    <script>
+        async function enviarPergunta() {
+            const pergunta = document.getElementById('pergunta').value.trim();
+            const chatArea = document.getElementById('chat-area');
+            const reiniciarBtn = document.getElementById('reiniciar-btn');
+            
+            if (!pergunta) {
+                alert("Por favor, digite sua pergunta");
+                return;
+            }
+
+            const userMessageDiv = document.createElement('div');
+            userMessageDiv.className = 'chat-message user-message';
+            userMessageDiv.innerHTML = `<p>${pergunta}</p>`;
+            chatArea.appendChild(userMessageDiv);
+
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'chat-message bot-message';
+            loadingDiv.innerHTML = "<p>Pensando...</p>";
+            chatArea.appendChild(loadingDiv);
+
+            chatArea.scrollTop = chatArea.scrollHeight;
+
+            try {
+                const res = await fetch("/perguntar", {
+                    method: "POST",
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pergunta })
+                });
+
+                const data = await res.json();
+                let resposta = data.resposta;
+
+                chatArea.removeChild(loadingDiv);
+
+                const botMessageDiv = document.createElement('div');
+                botMessageDiv.className = 'chat-message bot-message';
+                resposta = resposta.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+                botMessageDiv.innerHTML = `<p>${resposta}</p>`;
+                chatArea.appendChild(botMessageDiv);
+
+                reiniciarBtn.classList.remove('hidden');
+                document.getElementById('pergunta').value = '';
+                
+            } catch (error) {
+                chatArea.removeChild(loadingDiv);
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'chat-message bot-message';
+                errorDiv.innerHTML = "<p>Ocorreu um erro ao processar sua pergunta. Por favor, tente novamente.</p>";
+                chatArea.appendChild(errorDiv);
+                console.error("Erro:", error);
+            }
+
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        document.getElementById('pergunta').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                enviarPergunta();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro - BibLIA</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="navbar">
+        <div class="logo">
+    <img src="/static/img/logo.png" alt="BibLIA" style="height: 150px;">
+</div>
+        <div class="nav-buttons">
+            <a href="/login">Entrar</a>
+            <a href="/cadastro" class="active">Criar Cadastro</a>
+        </div>
+    </div>
+
+    <div class="auth-content">
+        <h1 class="auth-title">Criar Conta</h1>
+        <form class="auth-form" onsubmit="event.preventDefault(); criarCadastro();">
+            <div class="form-group">
+                <input type="text" id="nome" placeholder="Nome completo" required>
+                <div id="nome-error" class="error-message">Por favor, insira seu nome</div>
+            </div>
+            <div class="form-group">
+                <input type="email" id="novo-email" placeholder="Endereço de e-mail" required>
+                <div id="email-error" class="error-message">Por favor, insira um email válido</div>
+            </div>
+            <div class="form-group">
+                <input type="password" id="senha" placeholder="Crie uma senha" required>
+                <div id="senha-error" class="error-message">Por favor, insira uma senha</div>
+            </div>
+            <button type="submit">Criar Conta</button>
+            <div class="auth-links">
+                <a href="/login">Já tem uma conta? Faça login</a>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        function mostrarErro(campoId, mensagemId, mostrar) {
+            const campo = document.getElementById(campoId);
+            const mensagem = document.getElementById(mensagemId);
+            
+            if (mostrar) {
+                campo.classList.add('input-error');
+                mensagem.style.display = 'block';
+            } else {
+                campo.classList.remove('input-error');
+                mensagem.style.display = 'none';
+            }
+        }
+
+        function validarEmail(email) {
+            const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return re.test(email);
+        }
+
+        async function criarCadastro() {
+            const nome = document.getElementById('nome').value.trim();
+            const email = document.getElementById('novo-email').value.trim();
+            const senha = document.getElementById('senha').value.trim();
+            
+            let valido = true;
+            
+            if (nome === '') {
+                mostrarErro('nome', 'nome-error', true);
+                valido = false;
+            } else {
+                mostrarErro('nome', 'nome-error', false);
+            }
+            
+            if (email === '' || !validarEmail(email)) {
+                mostrarErro('novo-email', 'email-error', true);
+                valido = false;
+            } else {
+                mostrarErro('novo-email', 'email-error', false);
+            }
+            
+            if (senha === '') {
+                mostrarErro('senha', 'senha-error', true);
+                valido = false;
+            } else {
+                mostrarErro('senha', 'senha-error', false);
+            }
+            
+            if (!valido) return;
+
+            try {
+                const res = await fetch("/cadastrar", {
+                    method: "POST",
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ nome, email, senha })
+                });
+                const data = await res.json();
+                
+                if (data.sucesso) {
+                    // Redireciona automaticamente para a página principal
+                    window.location.href = data.redirect || "/";
+                } else {
+                    alert(data.mensagem || "Erro ao criar cadastro");
+                }
+            } catch (error) {
+                alert("Ocorreu um erro ao processar seu cadastro. Por favor, tente novamente.");
+                console.error("Erro:", error);
+            }
+        }
+
+        // Validação em tempo real
+        document.getElementById('nome').addEventListener('blur', function() {
+            const nome = this.value.trim();
+            mostrarErro('nome', 'nome-error', nome === '');
+        });
+
+        document.getElementById('novo-email').addEventListener('blur', function() {
+            const email = this.value.trim();
+            mostrarErro('novo-email', 'email-error', email === '' || !validarEmail(email));
+        });
+
+        document.getElementById('senha').addEventListener('blur', function() {
+            const senha = this.value.trim();
+            mostrarErro('senha', 'senha-error', senha === '');
+        });
+
+        // Permitir submit com Enter
+        document.querySelector('.auth-form').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                criarCadastro();
+            }
+        });
+    </script>
+</body>
+</html>

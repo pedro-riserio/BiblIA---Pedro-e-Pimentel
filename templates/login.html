@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - BibLIA</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="navbar">
+        <div class="logo">
+            <img src="/static/img/logo.png" alt="BibLIA" style="height: 150px;">
+        </div>
+        <div class="nav-buttons">
+            <a href="/cadastro">Criar Conta</a>
+        </div>
+    </div>
+
+    <div class="auth-content">
+        <h1 class="auth-title">Entrar na BibLIA</h1>
+        <div id="notification" class="notification"></div>
+        <form class="auth-form" onsubmit="event.preventDefault(); fazerLogin();">
+            <div class="form-group">
+                <input type="email" id="email" placeholder="Seu e-mail" required>
+                <div id="email-error" class="error-message">Por favor, insira um email válido</div>
+            </div>
+            <div class="form-group">
+                <input type="password" id="senha" placeholder="Sua senha" required>
+                <div id="senha-error" class="error-message">Por favor, insira sua senha</div>
+            </div>
+            <button type="submit">Entrar</button>
+            <div class="auth-links">
+                <a href="/cadastro">Não tem uma conta? Cadastre-se</a>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        function mostrarErro(campoId, mensagemId, mostrar) {
+            const campo = document.getElementById(campoId);
+            const mensagem = document.getElementById(mensagemId);
+            
+            if (mostrar) {
+                campo.classList.add('input-error');
+                mensagem.style.display = 'block';
+            } else {
+                campo.classList.remove('input-error');
+                mensagem.style.display = 'none';
+            }
+        }
+
+        function mostrarNotificacao(mensagem, tipo) {
+            const notificacao = document.getElementById('notification');
+            notificacao.textContent = mensagem;
+            notificacao.className = 'notification ' + tipo;
+            notificacao.style.display = 'block';
+            
+            setTimeout(() => {
+                notificacao.style.display = 'none';
+            }, 5000);
+        }
+
+        function validarEmail(email) {
+            const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return re.test(email);
+        }
+
+        async function fazerLogin() {
+            const email = document.getElementById('email').value.trim();
+            const senha = document.getElementById('senha').value.trim();
+            
+            let valido = true;
+            
+            if (email === '' || !validarEmail(email)) {
+                mostrarErro('email', 'email-error', true);
+                valido = false;
+            } else {
+                mostrarErro('email', 'email-error', false);
+            }
+            
+            if (senha === '') {
+                mostrarErro('senha', 'senha-error', true);
+                valido = false;
+            } else {
+                mostrarErro('senha', 'senha-error', false);
+            }
+            
+            if (!valido) return;
+
+            try {
+                const res = await fetch("/login", {
+                    method: "POST",
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ email, senha })
+                });
+                const data = await res.json();
+                
+                if (data.sucesso) {
+                    // Redireciona automaticamente para a página principal
+                    window.location.href = data.redirect || "/";
+                } else {
+                    mostrarNotificacao(data.mensagem || "Email ou senha incorretos", "error");
+                }
+            } catch (error) {
+                mostrarNotificacao("Ocorreu um erro ao processar seu login. Por favor, tente novamente.", "error");
+                console.error("Erro:", error);
+            }
+        }
+
+        // Validação em tempo real
+        document.getElementById('email').addEventListener('blur', function() {
+            const email = this.value.trim();
+            mostrarErro('email', 'email-error', email === '' || !validarEmail(email));
+        });
+
+        document.getElementById('senha').addEventListener('blur', function() {
+            const senha = this.value.trim();
+            mostrarErro('senha', 'senha-error', senha === '');
+        });
+
+        // Permitir submit com Enter
+        document.querySelector('.auth-form').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                fazerLogin();
+            }
+        });
+    </script>
+</body>
+</html>
